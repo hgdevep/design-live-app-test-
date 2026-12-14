@@ -1,0 +1,162 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-acid-green: #a3f52b;
+  --color-creative-purple: #9361e8;
+  --color-ink: #111111;
+  --color-paper: #ffffff;
+  --color-neutral: #f5f5f3;
+  --color-border: #e5e5e5;
+  --color-muted: #666666;
+  --color-purple-soft: #ede3ff;
+  --font-display: "Space Grotesk", sans-serif;
+  --font-body: "Inter", sans-serif;
+}
+
+:root {
+  font-family: var(--font-body);
+  color: var(--color-ink);
+  background: var(--color-paper);
+  --keyboard-offset: 0px;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+html, body, #root { max-width: 100%; overflow-x: clip; scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, #root::-webkit-scrollbar { display: none; }
+body { margin: 0; min-width: 320px; }
+button, input { font: inherit; }
+.no-focus-ring:focus,
+.no-focus-ring:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.no-focus-ring { -webkit-tap-highlight-color: transparent; }
+.inventory-scroll { scrollbar-width: none; }
+.inventory-scroll::-webkit-scrollbar { display: none; }
+.horizontal-scroll { scrollbar-width: none; }
+.horizontal-scroll::-webkit-scrollbar { display: none; }
+.order-list-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.order-list-scroll::-webkit-scrollbar { display: none; }
+.safe-bottom-action { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+
+@media print {
+  .pdf-preview-actions { display: none !important; }
+  .pdf-preview-page { padding: 0 !important; background: #fff !important; }
+  .pdf-preview-page > div { box-shadow: none !important; max-width: none !important; }
+}
+
+h1, h2, h3 { font-family: var(--font-display); }
+
+@keyframes screen-enter-from-right {
+  from { opacity: 0; transform: translateX(34px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes screen-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.screen-transition {
+  width: 100%;
+  animation: screen-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screen-enter-from-left {
+  from { opacity: 0; transform: translateX(-34px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes screen-exit-to-right {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(34px); }
+}
+
+@keyframes sheet-enter-from-bottom {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sheet-enter {
+  animation: sheet-enter-from-bottom 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sheet-exit {
+  animation: sheet-exit-to-bottom 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.sheet-backdrop-enter { animation: sheet-backdrop-in 220ms ease-out both; }
+.sheet-backdrop-exit { animation: sheet-backdrop-out 220ms ease-in both; }
+.order-step-forward { animation: order-step-forward 220ms ease-out both; }
+.order-step-back { animation: order-step-back 220ms ease-out both; }
+@keyframes sheet-exit-to-bottom {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(100%); }
+}
+@keyframes sheet-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes sheet-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes order-step-forward {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes order-step-back {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.screen-transition-forward {
+  width: 100%;
+  animation: screen-enter-from-right 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.screen-transition-backward {
+  width: 100%;
+  animation: screen-enter-from-left 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.screen-transition-exit-right {
+  width: 100%;
+  animation: screen-exit-to-right 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screen-view-exit {
+  to { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes screen-view-enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+::view-transition-old(root) {
+  animation: screen-view-exit 180ms ease both;
+}
+
+::view-transition-new(root) {
+  animation: screen-view-enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-transition-forward,
+  .screen-transition-backward,
+  .screen-transition-exit-right,
+  .screen-transition {
+    animation: none;
+  }
+  .sheet-enter {
+    animation: none;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .safe-bottom-action { bottom: 2rem; }
+}
