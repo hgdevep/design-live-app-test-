@@ -84,6 +84,8 @@ export interface TemplateBrandOverrides {
   textVariants?: Partial<Record<TemplateTextRole, string>>
   textLineHeights?: Partial<Record<TemplateTextRole, number>>
   textColors?: Partial<Record<'title' | 'subtitle' | 'body' | 'price', string>>
+  /** Per-design content keyed by the complete text.* binding; empty strings are intentional. */
+  textValues?: Record<string, string>
   imageOverrides?: Record<string, TemplateImageOverride>
 }
 

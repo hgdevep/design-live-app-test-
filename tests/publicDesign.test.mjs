@@ -25,7 +25,25 @@ const { SupabasePublicDesignRepository } = await import('../src/data/repositorie
 const { GetPublicDesign } = await import('../src/data/useCases/GetPublicDesign.ts')
 const { SupabaseOrderRepository } = await import('../src/data/repositories/supabase/SupabaseOrderRepository.ts')
 const { DesignMapper } = await import('../src/data/mappers/supabase/DesignMapper.ts')
+const { buildDesignArtwork } = await import('../src/helpers/designDocument.ts')
+const { parseTemplateDocument } = await import('../src/helpers/templateDocument.ts')
 hooks.deregister()
+
+test('public renderer respects saved text values, including empty text, without changing the template preview', () => {
+  const source = { version: 1, width: 600, height: 800, background: '#FFFFFF', layers: [
+    { id: 'title', type: 'text', x: 0, y: 0, width: 600, text: '{{text.title}}' },
+    { id: 'subtitle', type: 'text', x: 0, y: 40, text: '{{text.subtitle}}' },
+  ] }
+  const previewDocument = { templateDocument: source, sampleData: { 'text.title': 'Ejemplo', text: { subtitle: 'Subtítulo demo' } } }
+  const original = structuredClone(previewDocument)
+  const document = parseTemplateDocument({ ...source, brandOverrides: { textValues: { 'text.title': 'Texto <nuevo>', 'text.subtitle': '' } } })
+  const design = { document, previewDocument }
+  const html = buildDesignArtwork(design, { useBusinessBranding: true, products: [] })
+  assert.match(html, /Texto &lt;nuevo&gt;/)
+  assert.doesNotMatch(html, /Ejemplo|Subtítulo demo|\{\{text\./)
+  assert.match(buildDesignArtwork(design, { preview: true }), /Ejemplo/)
+  assert.deepEqual(previewDocument, original)
+})
 
 test('router accepts only /slug/code and rejects malformed and legacy URLs', () => {
   const router = new Router()
@@ -41,9 +59,9 @@ test('public URLs, sharing and linked QR use the business slug without inferring
   assert.equal(publicDesignUrl('menu01', 'crispapas02', 'http://localhost:5174', 'development'), 'http://localhost:5174/crispapas02/menu01')
   for (const slug of ['', 'Cris', 'cris-papas', '../cris', 'cris papas']) assert.equal(publicDesignUrl('menu', slug, 'https://live.luceloo.com'), null)
   assert.equal(publicDesignUrl('menu', 'cris', 'http://localhost:5174', 'production'), null)
-  const design = { businessSlug: 'crispapas', qrCode: { target: { publicCode: 'menu01', status: 'ACTIVE', modality: 'DIGITAL' } } }
-  assert.equal(designQrUrl(design, 'https://live.luceloo.com'), 'https://live.luceloo.com/crispapas/menu01?shared=qr')
-  assert.equal(designQrUrl({ ...design, businessSlug: undefined }, 'https://live.luceloo.com'), null)
+  const design = { businessSlug: 'crispapas', qrCode: { code: '2612150918192001', targetId: 'menu', target: { publicCode: 'menu01', status: 'ACTIVE', modality: 'DIGITAL' } } }
+  assert.equal(designQrUrl(design, 'https://live.luceloo.com'), 'https://live.luceloo.com/q/2612150918192001')
+  assert.equal(designQrUrl({ ...design, businessSlug: undefined }, 'https://live.luceloo.com'), 'https://live.luceloo.com/q/2612150918192001')
 })
 
 test('all migrated sources use one anonymous, non-persistent client', () => {
@@ -108,7 +126,7 @@ test('migrated orders preserve atomic POST, idempotency and per-request context'
 })
 
 test('renderer and URL contracts remain identical in editor and live app', async () => {
-  for (const name of ['designDocument.ts', 'templateRenderer.ts', 'templateDocument.ts', 'designQrCode.ts', 'publicDesignSource.ts']) {
+  for (const name of ['designDocument.ts', 'templateRenderer.ts', 'templateDocument.ts', 'designQrCode.ts', 'qrRedirect.ts', 'publicDesignSource.ts']) {
     assert.equal(await readFile(new URL(`../src/helpers/${name}`, import.meta.url), 'utf8'),
       await readFile(new URL(`../../design-app-pwaapp/src/helpers/${name}`, import.meta.url), 'utf8'), name)
   }

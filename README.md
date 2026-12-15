@@ -22,7 +22,7 @@ Nunca añadir un access token, service role ni secretos al frontend.
 - Local: `VITE_ENVIRONMENT=development`, `VITE_PUBLIC_APP_URL=http://localhost:5174`.
 - Producción: `VITE_ENVIRONMENT=production`,
   `VITE_PUBLIC_APP_URL=https://live.luceloo.com`.
-- El servidor debe servir `index.html` para rutas SPA `/{slug}/{code}`.
+- El servidor debe servir `index.html` para rutas SPA `/{slug}/{code}` y `/q/{code}`.
 - La PWA configura `VITE_LIVE_PUBLIC_APP_URL=https://live.luceloo.com` para
   preview, compartir y QR. Para probar ambos proyectos localmente, cambiar solo
   esa variable a `http://localhost:5174` y reiniciar Vite.
@@ -45,8 +45,31 @@ no headers globales.
 El renderer y sus helpers son copias locales migradas, sin imports de runtime
 hacia la PWA. Al cambiar su contrato, sincronizar ambos proyectos;
 `npm test` comprueba paridad de los archivos esenciales.
+Los valores `documento.brandOverrides.textValues` resuelven contenido `text.*`
+personalizado por el negocio (incluidos vacíos), sin modificar el snapshot
+publicado. El contrato de validación y resolución se mantiene con la PWA.
 
 ## Base de datos
+
+### Redirección QR con historial
+
+`20261215100000_qr_redirect_history.sql` añade `Negocios.codigoNegocio` y versiona
+`DisenosCodigosQR` con códigos únicos, enlace de redirección y estado
+`ACTIVE`/`DELETED`. Conserva el destino del hablador existente y le genera código.
+Formato: fecha UTC `YYMMDDHHmmss` + dos dígitos de centésimas + serial del negocio
+(mínimo dos dígitos; 100 y siguientes crecen). Secuencia, bloqueo y unicidad
+evitan duplicados; no se usa COUNT+1 concurrente ni se reciclan seriales.
+
+`/q/{code}` está reservado para QR. El flujo es UI → `ResolveQrRedirect` →
+`QrRedirectRepository` → `SupabaseQrRedirectRepository` → RPC `resolverCodigoQR`,
+con el cliente anónimo. Devuelve solamente la URL activa; admite origen físico
+sin publicar su documento. Valida destino digital público o enlace HTTP(S)
+externo; no expone historial. La UI vuelve a validar antes de redirigir.
+Destino digital conserva `shared=qr`; el externo conserva su URL.
+Cambiar destino genera otro código y marca el anterior DELETED: hay que
+regenerar/reimprimir. El destino inicial de kit ya no está bloqueado.
+Pruebas unitarias: `tests/qrRedirect.test.mjs`; flujo real de UI sin acceso remoto:
+`/tests/browser/qrRedirect.html` (código inválido, eliminado, error, reintento y redirección).
 
 Las migraciones continúan versionadas en
 `../design-app-pwaapp/supabase/migrations/`.
@@ -105,6 +128,9 @@ registrar métricas ni crear pedidos de prueba.
 
 Fallos preexistentes observados y no modificados:
 
+- Paridad de renderer con PWA: los cambios previos de piezas planas/stickers
+  todavía no están sincronizados en el visor. La edición `textValues` sí se
+  valida y resuelve en ambos; tiene una prueba funcional independiente.
 - `initialBaseline.integration.sql`: checksum esperado de la plantilla preservada
   distinto al actual; las otras 15 pruebas SQL pasan, incluidas slugs y origen de visitas.
 - `tests/browser/orders.html`: sus comprobaciones públicas pasan, pero después

@@ -119,7 +119,7 @@ export class DesignMapper {
       modality: row.modalidad,
       status: row.estado,
       templateId: row.disenoPlantillaId,
-      qrCode: one(row.qr ?? null) ? DesignQrMapper.toEntity(one(row.qr ?? null)!) : null,
+      qrCode: DesignQrMapper.active(row.qr ?? null),
       publishedTemplateExportConfiguration,
       document: row.documento,
       previewDocument: row.documentoVistaPrevia,

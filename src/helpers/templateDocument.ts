@@ -11,6 +11,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+export function isTemplateTextPath(path: string): boolean {
+  return /^text\.[\w-]+(?:\.[\w-]+)*$/.test(path) && !path.split('.').some((part) => forbiddenKeys.has(part))
+}
+
 export function parseTemplateData(value: unknown): TemplateData {
   if (!isRecord(value)) throw new Error('Los datos de prueba deben ser un objeto JSON.')
   const visit = (entry: unknown, depth: number) => {
@@ -96,6 +100,15 @@ export function parseTemplateBrandOverrides(value: unknown): TemplateBrandOverri
       variants[role as 'title' | 'subtitle' | 'body'] = id
     }
     result.textVariants = variants
+  }
+  if (value.textValues !== undefined) {
+    if (!isRecord(value.textValues)) throw new Error('Los textos personalizados deben ser un objeto.')
+    const texts: Record<string, string> = {}
+    for (const [path, text] of Object.entries(value.textValues)) {
+      if (!isTemplateTextPath(path) || typeof text !== 'string') throw new Error('Texto personalizado no válido.')
+      texts[path] = text
+    }
+    result.textValues = texts
   }
   if (value.imageOverrides !== undefined) {
     if (!isRecord(value.imageOverrides)) throw new Error('Las imágenes personalizadas deben ser un objeto.')

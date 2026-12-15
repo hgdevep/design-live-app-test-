@@ -1,7 +1,7 @@
 import QRCode from 'qrcode'
 import type { TemplateDocument, TemplateLayer } from '../data/entities/DesignTemplate.ts'
 import type { Design } from '../data/entities/Design.ts'
-import { withPublicDesignSource } from './publicDesignSource.ts'
+import { isQrRedirectUrl } from './qrRedirect.ts'
 
 export const qrBinding = '{{design.qrCode}}'
 export const minimumQrModuleMm = 0.35
@@ -45,10 +45,11 @@ export function isQrCodeUrl(value: string, environment = runtimeEnvironment()): 
 }
 
 export function designQrUrl(design: Pick<Design, 'qrCode' | 'businessSlug'>, origin?: string, environment = runtimeEnvironment()): string | null {
-  const target = design.qrCode?.target
-  const url = target && target.status === 'ACTIVE' && ['DIGITAL', 'BOTH'].includes(target.modality)
-    ? publicDesignUrl(target.publicCode, design.businessSlug ?? '', origin, environment) : null
-  return url ? withPublicDesignSource(url, 'qr') : null
+  const binding = design.qrCode
+  if (!binding?.code || !/^\d{16,}$/.test(binding.code) || binding.status === 'DELETED') return null
+  if (binding.targetId && (!binding.target || binding.target.status !== 'ACTIVE' || !['DIGITAL', 'BOTH'].includes(binding.target.modality))) return null
+  if (!binding.targetId && !isQrRedirectUrl(binding.redirectUrl ?? '')) return null
+  return publicDesignUrl(binding.code, 'q', origin, environment)
 }
 
 /** Bare matrix, with no background or added margin, shared by all renderers. */
@@ -79,12 +80,12 @@ export function qrSvgContent(url: string, background?: string): { size: number; 
 
 export function getDesignQrBlocker(design: Pick<Design, 'document' | 'previewDocument' | 'qrCode' | 'businessSlug'>, origin?: string, environment = runtimeEnvironment()): string | null {
   if (!hasDesignQrCode(design.document ?? design.previewDocument?.templateDocument)) return null
-  if (!design.qrCode?.target) return 'Selecciona un diseño digital público para el QR del hablador.'
-  if (design.qrCode.target.status !== 'ACTIVE' || !['DIGITAL', 'BOTH'].includes(design.qrCode.target.modality)) {
+  if (!design.qrCode) return 'Selecciona un diseño digital público o un enlace externo para el QR.'
+  if (design.qrCode.targetId && (!design.qrCode.target || design.qrCode.target.status !== 'ACTIVE' || !['DIGITAL', 'BOTH'].includes(design.qrCode.target.modality))) {
     return 'El destino del QR ya no está público. Activa el diseño digital antes de exportar.'
   }
   if (!designQrUrl(design, origin, environment)) return environment === 'development'
-    ? 'Comprueba el slug del negocio y VITE_LIVE_PUBLIC_APP_URL (HTTPS o localhost HTTP).'
-    : 'Comprueba el slug del negocio y configura VITE_LIVE_PUBLIC_APP_URL con el dominio HTTPS público.'
+    ? 'Comprueba la vinculación QR y VITE_LIVE_PUBLIC_APP_URL (HTTPS o localhost HTTP).'
+    : 'Comprueba la vinculación QR y configura VITE_LIVE_PUBLIC_APP_URL con el dominio HTTPS público.'
   return null
 }
