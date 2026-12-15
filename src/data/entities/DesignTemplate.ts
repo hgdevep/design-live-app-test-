@@ -133,7 +133,7 @@ export interface TemplateInventoryItem {
   type: 'PRODUCTO' | 'SERVICIO'
   category: string
   name: string
-  price: number
+  price: number | null
   currency: string
   characteristics: string[]
   images: string[]

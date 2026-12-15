@@ -28,7 +28,7 @@ export interface Item {
   tipo: ItemType
   categoria: string
   name: string
-  price: number
+  price: number | null
   currency: string
   status: RecordStatus
   createdAt: string

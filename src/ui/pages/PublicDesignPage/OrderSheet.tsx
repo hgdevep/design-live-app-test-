@@ -143,7 +143,7 @@ export function OrderSheet({ open, publicCode, products, showExchangeRate = true
     }
     if (view === 'new' && history.length) setView('history')
   }
-  const selected = products.filter((product) => (quantities[product.id] ?? 0) > 0)
+  const selected = products.filter((product) => product.price !== null && product.price > 0 && (quantities[product.id] ?? 0) > 0)
   const count = selected.reduce((sum, product) => sum + quantities[product.id], 0)
   const totals = calculateOrderTotals(products, quantities)
   const historyTotals = history.reduce<Record<string, number>>((total, order) => {
@@ -280,11 +280,11 @@ export function OrderSheet({ open, publicCode, products, showExchangeRate = true
               <h3 className="font-display text-sm font-bold">{items[0].categoria || (items[0].tipo === 'PRODUCT' ? 'Productos' : 'Servicios')}</h3>
               <div className="divide-y divide-border">
                 {items.map((product) => <div key={product.id} className="flex items-center justify-between gap-4 py-5">
-                  <div className="min-w-0"><p className="break-words text-sm font-semibold">{product.name}</p><p className="mt-1 text-sm font-bold text-creative-purple"><OrderAmount amount={product.price} currency={product.currency} showExchangeRate={showExchangeRate} /></p></div>
+                   <div className="min-w-0"><p className="break-words text-sm font-semibold">{product.name}</p>{product.price !== null && <p className="mt-1 text-sm font-bold text-creative-purple"><OrderAmount amount={product.price} currency={product.currency} showExchangeRate={showExchangeRate} /></p>}</div>
                   <div className="flex shrink-0 items-center rounded-xl border border-border" aria-label={`Cantidad de ${product.name}`}>
-                    <button type="button" aria-label={`Quitar uno de ${product.name}`} disabled={!quantities[product.id]} onClick={() => changeQuantity(product.id, -1)} className="flex h-11 w-10 items-center justify-center rounded-l-xl hover:bg-neutral disabled:opacity-35"><Minus size={16} weight="Outline" aria-hidden /></button>
-                    <output className="min-w-6 text-center text-sm font-semibold" aria-live="polite">{quantities[product.id] ?? 0}</output>
-                    <button type="button" aria-label={`Agregar uno de ${product.name}`} disabled={quantities[product.id] >= 999} onClick={() => changeQuantity(product.id, 1)} className="flex h-11 w-10 items-center justify-center rounded-r-xl hover:bg-neutral disabled:opacity-35"><Plus size={16} weight="Outline" aria-hidden /></button>
+                    <button type="button" aria-label={`Quitar uno de ${product.name}`} disabled={product.price === null || !quantities[product.id]} onClick={() => changeQuantity(product.id, -1)} className="flex h-11 w-10 items-center justify-center rounded-l-xl hover:bg-neutral disabled:opacity-35"><Minus size={16} weight="Outline" aria-hidden /></button>
+                    <output className="min-w-6 text-center text-sm font-semibold" aria-live="polite">{product.price === null ? '—' : quantities[product.id] ?? 0}</output>
+                    <button type="button" aria-label={`Agregar uno de ${product.name}`} disabled={product.price === null || quantities[product.id] >= 999} onClick={() => changeQuantity(product.id, 1)} className="flex h-11 w-10 items-center justify-center rounded-r-xl hover:bg-neutral disabled:opacity-35"><Plus size={16} weight="Outline" aria-hidden /></button>
                   </div>
                 </div>
               )}

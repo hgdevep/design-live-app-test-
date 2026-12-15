@@ -8,7 +8,7 @@ export type ItemSupabaseRow = {
   categoriaId: string
   tipo: ItemType
   nombre: string
-  precio: number
+  precio: number | null
   moneda: string
   estado: RecordStatus
   fechaCreacion: string

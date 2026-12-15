@@ -277,6 +277,7 @@ export function templateValue(data: TemplateData, path: string): TemplateValue |
 export function resolveTemplateString(value: string, data: TemplateData): string {
   return value.replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (tag, key: string) => {
     const found = templateValue(data, key)
+    if (found === null && /^(?:product|service|item|inventory)\.(?:price|priceLocal)$/.test(key.trim())) return ''
     return found !== undefined && found !== null && typeof found !== 'object' ? String(found) : tag
   })
 }
@@ -302,6 +303,8 @@ function inventoryContext(data: TemplateData): TemplateData {
     if (!isRecord(value)) return value
     const record: TemplateData = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, normalize(child as TemplateValue)]))
     if (record.title === undefined && typeof record.name === 'string') record.title = record.name
+    // A missing catalog price must not resurrect a local-price reference.
+    if (record.price === null) { record.price = ''; record.priceLocal = '' }
     // Optional runtime price: never show a raw metatag when no rate is available.
     if (record.price !== undefined && record.priceLocal === undefined) record.priceLocal = ''
     const characteristics = record.characteristics ?? record.caracteristicas
