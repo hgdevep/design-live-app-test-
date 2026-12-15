@@ -57,16 +57,19 @@ export function configureTemplateInventory(data: TemplateData, config: Pick<Desi
     return Array.isArray(value) ? value.filter(isRecord) as TemplateData[] : []
   }
   const groups = records('product.productWithCategories')
-  const inventory = Array.isArray(templateValue(data, 'inventory.inventoryList'))
-    ? records('inventory.inventoryList') : records('inventory.inventoryLists')
-  let products = records('product.productList')
-  if (!products.length) products = records('product.productLists')
-  if (!products.length) products = groups.flatMap((group) => Array.isArray(group.products) ? group.products.flatMap((item) => isRecord(item) ? [{
+  const ungroup = (groups: TemplateData[]) => groups.flatMap((group) => Array.isArray(group.products) ? group.products.flatMap((item) => isRecord(item) ? [{
     ...item, category: item.category ?? group.title ?? group.name ?? 'General',
   } as TemplateData] : []) : [])
+  let inventory = Array.isArray(templateValue(data, 'inventory.inventoryList'))
+    ? records('inventory.inventoryList') : records('inventory.inventoryLists')
+  if (!inventory.length) inventory = ungroup(records('inventory.inventoryWithCategories'))
+  let products = records('product.productList')
+  if (!products.length) products = records('product.productLists')
+  if (!products.length) products = ungroup(groups)
   if (!products.length) products = inventory.filter((item) => item.type !== 'SERVICIO' && item.tipo !== 'SERVICIO')
   let services = records('service.serviceList')
   if (!services.length) services = records('service.serviceLists')
+  if (!services.length) services = ungroup(records('service.serviceWithCategories'))
   if (!services.length) services = inventory.filter((item) => item.type === 'SERVICIO' || item.tipo === 'SERVICIO')
   if (!config.hasInventory || config.inventoryType === 'SERVICES' || config.uniqueItemType === 'SERVICE') products = []
   if (!config.hasInventory || config.inventoryType === 'PRODUCTS' || config.uniqueItemType === 'PRODUCT') services = []
@@ -76,9 +79,19 @@ export function configureTemplateInventory(data: TemplateData, config: Pick<Desi
     if (parsed.products != null) products = products.slice(0, parsed.products)
     if (parsed.services != null) services = services.slice(0, parsed.services)
   }
-  const categorized = [...new Set(products.map((item) => String(item.category ?? item.categoria ?? 'General')))].map((name) => ({
-    ...groups.find((group) => (group.title ?? group.name) === name),
-    name, title: name, products: products.filter((item) => String(item.category ?? item.categoria ?? 'General') === name),
+  // The canonical inventory list may interleave services/products. Never regroup it by type.
+  const remaining = new Set([...products, ...services])
+  const byId = new Map([...remaining].flatMap((item) => typeof item.id === 'string' && item.id !== '' ? [[item.id, item] as const] : []))
+  const combined = inventory.flatMap((row) => {
+    const item = remaining.has(row) ? row : typeof row.id === 'string' ? byId.get(row.id) : undefined
+    if (!item || !remaining.has(item)) return []
+    remaining.delete(item)
+    return [item]
+  })
+  combined.push(...remaining)
+  const categorize = (rows: TemplateData[], previous: TemplateData[]) => [...new Set(rows.map((item) => String(item.category ?? item.categoria ?? 'General')))].map((name) => ({
+    ...previous.find((group) => (group.title ?? group.name) === name),
+    name, title: name, products: rows.filter((item) => String(item.category ?? item.categoria ?? 'General') === name),
   }))
   const next = { ...data }
   const assign = (path: string, value: TemplateValue) => {
@@ -88,11 +101,13 @@ export function configureTemplateInventory(data: TemplateData, config: Pick<Desi
   }
   assign('product.productList', products)
   assign('product.productLists', products)
-  assign('product.productWithCategories', categorized)
+  assign('product.productWithCategories', categorize(products, groups))
   assign('service.serviceList', services)
   assign('service.serviceLists', services)
-  assign('inventory.inventoryLists', [...products, ...services])
-  assign('inventory.inventoryList', [...products, ...services])
+  assign('service.serviceWithCategories', categorize(services, records('service.serviceWithCategories')))
+  assign('inventory.inventoryLists', combined)
+  assign('inventory.inventoryList', combined)
+  assign('inventory.inventoryWithCategories', categorize(combined, records('inventory.inventoryWithCategories')))
   if (config.uniqueItemType === 'PRODUCT' && products[0]) next.product = { ...(next.product as TemplateData), ...products[0] }
   if (config.uniqueItemType === 'SERVICE' && services[0]) next.service = { ...(next.service as TemplateData), ...services[0] }
   return next
