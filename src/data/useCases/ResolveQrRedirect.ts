@@ -1,5 +1,5 @@
 import type { QrRedirectRepository } from '../repositories/QrRedirectRepository.ts'
-import { isQrRedirectUrl } from '../../helpers/qrRedirect.ts'
+import { resolveQrRedirect } from '../../helpers/qrRedirect.ts'
 
 export class ResolveQrRedirect {
   constructor(private readonly repository: QrRedirectRepository) {}
@@ -7,6 +7,6 @@ export class ResolveQrRedirect {
   async execute(code: string): Promise<string | null> {
     if (!/^\d{16,}$/.test(code) || code.length > 40) return null
     const url = await this.repository.resolve(code)
-    return url && isQrRedirectUrl(url) ? url : null
+    return url ? resolveQrRedirect(url) : null
   }
 }
