@@ -321,9 +321,6 @@ export function OrderSheet({ open, publicCode, products, showExchangeRate = true
             <div><p className="text-sm text-muted">Total estimado</p><p className="mt-1 text-xs text-muted">{count} {count === 1 ? 'unidad' : 'unidades'}</p></div>
             <div className="text-right font-display text-xl font-bold">{Object.entries(totals).map(([currency, amount]) => <p key={currency}><OrderAmount amount={amount} currency={currency} showExchangeRate={showExchangeRate} /></p>)}{!count && <p>—</p>}</div>
           </div>
-          {(step !== 'identification' || customerLookup) && <button type={step === 'cart' ? 'button' : 'submit'} form={step === 'cart' ? undefined : 'customer-order-form'} disabled={!count || busy || (step === 'identification' && customerLookupLoading) || (needsCustomerName && !validCustomerName)}
-            onClick={step === 'cart' ? () => { setError(null); changeStep('identification', 'forward') } : undefined}
-             className="min-h-12 w-full rounded-xl bg-ink px-5 py-3 text-sm font-semibold text-paper disabled:opacity-40">{step === 'identification' ? (customerLookup?.exists ? 'Soy yo, continuar' : 'Solicitar pedido') : 'Solicitar pedido'}</button>}
         </footer>
       </>}
     </BottomSheetMenu>
