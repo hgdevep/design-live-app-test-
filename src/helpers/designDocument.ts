@@ -134,6 +134,8 @@ export function buildDesignArtwork(design: Design, options: DesignDocumentOption
     data = applyCategoryInventory(data, items, design, document.showExchangeRate !== false ? options.exchangeRate ?? null : null)
   }
   const overrides = !options.preview ? parseTemplateBrandOverrides(document.brandOverrides ?? {}) : null
+  // Flat keys take precedence over both flat and nested published sample text.
+  if (overrides?.textValues) data = { ...data, ...overrides.textValues }
   try {
     return renderTemplateDocument(document, data, {
       fontScale: options.fontScale,

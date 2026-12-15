@@ -9,7 +9,11 @@ export interface DesignQrTarget {
 }
 
 export interface DesignQrCode {
-  targetId: string
+  id?: string
+  code?: string
+  redirectUrl?: string
+  status?: 'ACTIVE' | 'DELETED'
+  targetId: string | null
   lockedByKit: boolean
   kitId: string | null
   target: DesignQrTarget | null

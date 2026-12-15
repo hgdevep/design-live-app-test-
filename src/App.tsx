@@ -18,10 +18,13 @@ import { DesignsSkeleton } from '@/ui/pages/DesignsPage/DesignsSkeleton'
 import { useFetch } from '@/ui/hooks/useFetch'
 import { useEnsureFocusedInputVisible } from '@/ui/hooks/useEnsureFocusedInputVisible'
 import { publicDesignSource } from '@/helpers/publicDesignSource'
+import { SupabaseQrRedirectRepository } from '@/data/repositories/supabase/SupabaseQrRedirectRepository'
+import { ResolveQrRedirect } from '@/data/useCases/ResolveQrRedirect'
 
 const router = new Router()
 const repository = new SupabasePublicDesignRepository(publicSupabase)
 const getDesign = new GetPublicDesign(repository)
+const resolveQr = new ResolveQrRedirect(new SupabaseQrRedirectRepository(publicSupabase))
 const getInventory = new GetDesignInventory(repository)
 const getPayments = new GetPaymentMethods(new SupabasePaymentMethodRepository(publicSupabase))
 const orders = new ManageOrders(new SupabaseOrderRepository(publicSupabase))
@@ -43,6 +46,24 @@ function PublicRoutes() {
     window.addEventListener('popstate', update)
     return () => window.removeEventListener('popstate', update)
   }, [])
+  if (/^\/q(?:\/|$)/.test(location.split('?')[0])) {
+    const code = router.qrCode(location.split('?')[0])
+    return <QrRedirectPage key={code ?? 'invalid'} code={code} />
+  }
+  return <PublicDesignRoutes location={location} />
+}
+
+function QrRedirectPage({ code }: { code: string | null }) {
+  const result = useFetch(() => resolveQr.execute(code ?? ''), { enabled: Boolean(code), cacheKey: `qr-redirect:${code}` })
+  useEffect(() => {
+    if (result.data) window.location.replace(result.data)
+  }, [result.data])
+  if (result.error) return <DataError title="No se pudo abrir el QR" message="Inténtalo de nuevo en unos momentos." onRetry={result.refetch} />
+  if (code && (result.isLoading || result.data)) return <DesignsSkeleton />
+  return <DataError title="QR no disponible" message="Este código no existe, fue reemplazado o su destino ya no está disponible." />
+}
+
+function PublicDesignRoutes({ location }: { location: string }) {
   const route = router.currentRoute(location.split('?')[0])
   const key = `${route?.slug ?? ''}/${route?.code ?? ''}`
   const visitSource = publicDesignSource(location.split('?')[1] ?? '')

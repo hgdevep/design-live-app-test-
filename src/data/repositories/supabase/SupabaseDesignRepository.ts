@@ -14,7 +14,7 @@ import { businessSocialUrl } from '@/helpers/businessSocialLinks'
 import type { PublicDesignEventType, PublicDesignSource } from '@/data/entities/PublicDesignEvent'
 
 const legacyDesignViewSelect = '*, negocio:Negocios(slug), categoria:CategoriasDisenos(id, slug, nombre), estadisticas:EstadisticasDisenos(*)'
-const designViewSelect = `${legacyDesignViewSelect}, qr:DisenosCodigosQR!DisenosCodigosQR_disenoId_fkey(destinoDisenoId, bloqueadoPorKit, kitId, destino:Disenos!DisenosCodigosQR_destinoDisenoId_fkey(id, nombre, codigoPublico, modalidad, estado))`
+const designViewSelect = `${legacyDesignViewSelect}, qr:DisenosCodigosQR!DisenosCodigosQR_disenoId_fkey(id, codigoQr, enlaceRedireccion, estado, destinoDisenoId, bloqueadoPorKit, kitId, destino:Disenos!DisenosCodigosQR_destinoDisenoId_fkey(id, nombre, codigoPublico, modalidad, estado))`
 const inventorySelect = ', inventario:DisenosInventario(productoServicioId, orden, estado)'
 
 /** Keep legacy artwork readable during rollout; never hide QR persistence failures. */
