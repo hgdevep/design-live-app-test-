@@ -51,6 +51,19 @@ publicado. El contrato de validación y resolución se mantiene con la PWA.
 
 ## Base de datos
 
+### Orden del inventario
+
+El orden se configura en Inventario del BasicEditor de la PWA, exclusivamente para
+documentos con listados (con/sin categorías), y se guarda por diseño en
+`DisenosInventario.orden` mediante la RPC autenticada `guardarInventarioDiseno`.
+La migración `20261215130000_atomic_design_inventory.sql` pertenece a la PWA;
+Live no incorpora rutas de edición ni permisos de escritura de inventario.
+Sus consultas ya ordenan por `orden`; el renderer respeta también listas mixtas,
+sin anteponer automáticamente productos a servicios. Se comparten los alias
+`service.serviceWithCategories` / `inventory.inventoryWithCategories` con
+categorías en orden de aparición e hijos `item.products`, igual que productos.
+Prueba funcional: `tests/inventoryOrder.test.mjs`.
+
 ### Precios opcionales
 
 La migración `20261215120000_nullable_inventory_prices.sql` de la PWA permite
