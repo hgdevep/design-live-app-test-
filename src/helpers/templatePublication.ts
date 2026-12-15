@@ -6,6 +6,7 @@ import type { ExchangeRate } from '../data/entities/ExchangeRate.ts'
 import { formatBolivarEquivalent } from './exchangeRate.ts'
 
 function formatInventoryPrice(item: TemplateInventoryItem): string {
+  if (item.price === null) return ''
   try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: item.currency }).format(item.price) }
   catch { return `${item.price.toFixed(2)} ${item.currency}` }
 }
@@ -42,6 +43,7 @@ export function applyPreviewExchangeRate(data: TemplateData, items: TemplateInve
       const item = typeof value.id === 'string' ? byId.get(value.id) : undefined
       // Use numeric catalog prices, not guesses from arbitrary edited currency text.
       const matches = item && (value.price === item.price || value.price === formatInventoryPrice(item))
+      if (value.price === null) next.price = ''
       next.priceLocal = matches ? formatBolivarEquivalent(item.price, item.currency, rate) ?? '' : ''
     }
     return next

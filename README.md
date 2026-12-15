@@ -51,6 +51,16 @@ publicado. El contrato de validación y resolución se mantiene con la PWA.
 
 ## Base de datos
 
+### Precios opcionales
+
+La migración `20261215120000_nullable_inventory_prices.sql` de la PWA permite
+precios `null`, convierte ceros del catálogo a `null` y rechaza nuevos ceros.
+El visor conserva el artículo y deja vacíos precio/equivalente en Bs., sin
+inventar importes. En pedidos no se pueden seleccionar artículos sin precio;
+PostgreSQL valida también esa regla. No cambian precios ni totales históricos.
+Prueba de navegador sin escrituras remotas:
+`/tests/browser/nullablePrices.html` (arte vacío, controles de pedido y carrito).
+
 ### Redirección QR con historial
 
 `20261215100000_qr_redirect_history.sql` añade `Negocios.codigoNegocio` y versiona

@@ -31,7 +31,8 @@ export function calculateOrderTotals(items: Pick<Item, 'id' | 'price' | 'currenc
   const cents: Record<string, number> = {}
   for (const item of items) {
     const quantity = quantities[item.id] ?? 0
-    if (!Number.isInteger(quantity) || quantity <= 0 || quantity > 999) continue
+    if (item.price === null || !Number.isFinite(item.price) || item.price <= 0
+      || !Number.isInteger(quantity) || quantity <= 0 || quantity > 999) continue
     cents[item.currency] = (cents[item.currency] ?? 0) + Math.round(item.price * 100) * quantity
   }
   return Object.fromEntries(Object.entries(cents).map(([currency, amount]) => [currency, amount / 100]))
